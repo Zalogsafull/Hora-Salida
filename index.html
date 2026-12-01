@@ -545,8 +545,9 @@ function syncSelects(){
 function setPlace(w, id, fromUser){
   const prev=P[w]; P[w]=id;
   if(w==='sal' && fromUser) P.salTouched=true;
-  // la salida copia la entrada solo si todavía está vacía (o si vino del GPS y nadie la tocó)
-  if(w==='ent' && !P.salTouched && (!fromUser || (!P.salGps && (!P.sal || P.sal===prev)))){ P.sal=id; if(!fromUser) P.salGps=true; }
+  if(w==='ent' && fromUser) P.entTocada=true;
+  // la salida acompaña a la entrada mientras no la cambies vos
+  if(w==='ent' && !P.salTouched){ P.sal=id; }
   syncSelects(); render();
 }
 for(const w of ['ent','sal']){
@@ -563,7 +564,7 @@ function render(){
   $('diasN').textContent=dias; $('diasMenos').disabled=dias<=1;
   $('tipoReq').textContent = clase==='C100' ? 'C100 · cumplís '+dur(toMin(req.C100))+' h' : (dias>1 ? 'C200 de '+dias+' días · '+dur(toMin(req.C200_2))+' h el día de la vuelta' : 'C200 de 1 día · '+dur(toMin(req.C200_1))+' h');
   $('salTitle').textContent = tipo==='C200_2' ? 'Salida · día de la vuelta' : 'Salida';
-  $('entHint').textContent = r.le ? ('Viaje '+dur(r.ida)+(r.entFic!=null?' · hora de entrada '+hhmm(r.entFic)+dayNote(r.entFic):'')) : '';
+  $('entHint').textContent = r.le ? ((P.porGps && !P.entTocada ? 'Detectada por ubicación, podés cambiarla · ' : '')+'Viaje '+dur(r.ida)+(r.entFic!=null?' · hora de entrada '+hhmm(r.entFic)+dayNote(r.entFic):'')) : '';
   $('salHint').textContent = r.ls ? ('Viaje '+dur(r.vta)) : '';
 
   const sub=$('heroSub');
@@ -597,7 +598,7 @@ $('tipoSeg').addEventListener('click', e=>{ const b=e.target.closest('button'); 
 $('diasMas').addEventListener('click', ()=>{ if(dias<30){ dias++; fijarTipo(); render(); } });
 $('diasMenos').addEventListener('click', ()=>{ if(dias>1){ dias--; fijarTipo(); render(); } });
 $('btnClear').addEventListener('click', ()=>{
-  P.ent=P.sal=null; P.marcaEnt=P.marcaSal=''; P.salTouched=false; P.salGps=false;
+  P.ent=P.sal=null; P.marcaEnt=P.marcaSal=''; P.salTouched=false; P.salGps=false; P.entTocada=false; P.porGps=false;
   $('marcaEnt').value=''; $('entDep').value=$('salDep').value=''; setTimeout(ponerHoraActual,0);
   syncSelects(); render(); toast('Datos borrados');
   if(LS.get('hs_autogps',true)) locate();
@@ -614,7 +615,8 @@ function locate(){
   if(!navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(pos=>{
     const b=nearest(pos.coords.latitude,pos.coords.longitude);
-    if(b && b.d<=GPS_MAX_KM && !P.ent){ setPlace('ent',b.l.id,false); }
+    // la ubicación solo propone la ciudad: si ya elegiste otra a mano, no la pisa
+    if(b && b.d<=GPS_MAX_KM && !P.ent && !P.entTocada){ setPlace('ent',b.l.id,false); P.porGps=true; render(); }
   }, ()=>{}, {enableHighAccuracy:false, timeout:12000, maximumAge:300000});
 }
 
