@@ -120,7 +120,7 @@ function abrirCarga(c){
   const nuevo=!c;
   const ultima=lista(N().car).sort((a,b)=>((b.fecha||'')+(b.hora||'')).localeCompare((a.fecha||'')+(a.hora||'')))[0];
   ed=JSON.parse(JSON.stringify(c||{id:H.uid(), fecha:hoyISO(), hora:'', mat: ultima?fmtMat(ultima.mat):'', km:'', litros:'', monto:'', loc:'', fac:'', foto:null}));
-  ed._nuevo=nuevo; ed._subida=null;
+  ed._nuevo=nuevo; ed._subida=null; ed._fechaIni=ed.fecha;
   $('cgTitulo').textContent = nuevo?'Nueva carga':'Editar carga';
   for(const k of ['fecha','hora','mat','km','litros','monto','loc','fac']) $('cg_'+k).value = ed[k]==null?'':ed[k];
   $('cgDel').classList.toggle('hide',nuevo); $('cgErr').textContent=''; $('cgOcr').textContent='';
@@ -139,7 +139,8 @@ async function pintarFoto(){
   const box=$('cgFoto'), f=ed._subida||ed.foto;
   $('cgDrop').classList.toggle('hide',!!f); box.classList.toggle('hide',!f);
   if(!f){ box.innerHTML=''; return; }
-  box.innerHTML='<div class="adj"><div class="th" id="cgTh">…</div><div class="nm">'+H.esc(f.nombre||'ticket')+'</div><button type="button" class="x" id="cgFotoX" aria-label="Quitar">×</button></div>';
+  box.innerHTML='<div class="adj"><div class="th" id="cgTh">…</div><div class="nm">'+H.esc(f.nombre||'ticket')+'</div><button type="button" class="gps" id="cgRec" style="margin-left:auto">✂ Recortar</button><button type="button" class="x" id="cgFotoX" aria-label="Quitar">×</button></div>';
+  $('cgRec').onclick=async()=>{ try{ const b=f._blob || await H.bajar(f.drive); fotoElegida(new File([b],'ticket.jpg',{type:b.type||'image/jpeg'})); }catch(e){ H.toast('No se pudo abrir la foto'); } };
   $('cgFotoX').onclick=()=>{ if(ed._subida){ H.borrarDrive(ed._subida.drive); ed._subida=null; } else { ed._quitarFoto=ed.foto; ed.foto=null; } pintarFoto(); };
   try{ const b=f._blob || await H.bajar(f.drive); const el=$('cgTh'); if(el){ el.style.backgroundImage='url('+URL.createObjectURL(b)+')'; el.textContent=''; } }catch(e){}
 }
@@ -156,16 +157,18 @@ function calcSaldoCarga(){
 $('cgMats').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(b) $('cg_mat').value=b.dataset.m; });
 async function fotoElegida(file){
   if(!file) return;
+  let cv=null;
+  try{ cv = window.Recorte ? await Recorte.abrir(file) : null; if(window.Recorte && !cv) return; }catch(e){ cv=null; }
   $('cgOcr').textContent='Subiendo y leyendo el ticket…';
   try{
-    const jpg=await H.aJpeg(file, 2000, 0.85);
+    const jpg=await H.aJpeg(cv||file, 2000, 0.85);
     // leer el ticket
     leerCarga();
     try{
       const w=await H.ocrWorker(); const {data}=await w.recognize(jpg); const d=leerTicket(data.text||'');
       // solo completa lo que está vacío; si ya hay un dato distinto, lo avisa pero no lo cambia
       const puestos=[], distintos=[];
-      const poner=(k,v,et,fmt)=>{ if(v==null||v==='') return; const el=$('cg_'+k), act=el.value.trim();
+      const poner=(k,v,et,fmt)=>{ if(v==null||v==='') return; const el=$('cg_'+k); const act = (k==='fecha' && ed._nuevo && el.value===ed._fechaIni) ? '' : el.value.trim();
         if(!act){ el.value=v; puestos.push(et); }
         else { const a=aNum(act), n=typeof v==='number'?v:null; const igual = n!=null&&a!=null ? Math.abs(a-n)<0.01 : H.norm(act)===H.norm(String(v)); if(!igual) distintos.push(et+' '+(fmt?fmt(v):v)); } };
       poner('fecha',d.fecha,'fecha',H.fDMY); poner('hora',d.hora,'hora');
@@ -182,6 +185,7 @@ async function fotoElegida(file){
     const nombre=base+(ya?'-'+(ya+1):'')+'.jpg';
     const drive=await H.subir(jpg, nombre, 'image/jpeg'); await H.blobPut(drive,jpg);
     if(ed._subida) H.borrarDrive(ed._subida.drive);
+    else if(ed.foto){ ed._quitarFoto=ed.foto; ed.foto=null; }
     ed._subida={drive, nombre, mime:'image/jpeg', _blob:jpg};
     pintarFoto();
   }catch(e){ $('cgOcr').textContent='No se pudo subir la foto'+(e&&e.code==='token'?': renová el permiso de Google.':'.'); }

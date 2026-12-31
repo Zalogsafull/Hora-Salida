@@ -179,6 +179,8 @@
   .ctxmenu button:hover{background:rgba(127,195,242,.12)}
   .ctxmenu button.bad{color:var(--bad)}
   #nfPasadas .nfpas{-webkit-touch-callout:none;user-select:none}
+  dialog.rec .recbox{display:flex;justify-content:center;touch-action:none}
+  dialog.rec canvas{touch-action:none;border-radius:8px;max-width:100%}
   .hsync{position:relative}
   .hsync .sdot{position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:#8a96a3;border:2px solid #0f3d5e}
   .hsync .sdot.ok{background:#4ccb7a}.hsync .sdot.pend{background:#f2b84b}.hsync .sdot.mal{background:#ef6b6b}
@@ -973,6 +975,7 @@ ponerHoraActual();
 loadLocs().then(()=>{ if(LS.get('hs_autogps',true)) locate(); });
 </script>
 <script src="viaticos.js?v=34"></script>
-<script src="nafta.js?v=3"></script>
+<script src="recorte.js?v=2"></script>
+<script src="nafta.js?v=5"></script>
 </body>
 </html>
