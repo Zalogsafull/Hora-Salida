@@ -90,7 +90,9 @@ function leerTicket(texto){
   m=/PRE[^0-9\n]{0,8}UNI[^0-9\n]*(\d+\s?[,.]\s?\d+)/i.exec(t); const pre=m?aNum(m[1]):null;
   m=/MONTO[^0-9\n]*(\d+\s?[,.]\s?\d{2})/i.exec(t); const mon=m?aNum(m[1]):null;
   if(mon!=null) out.monto=mon;
-  if(pre && mon){ const calc=r3(mon/pre); if(lit==null || Math.abs(lit*pre-mon)>2) lit=calc; }
+  if(pre>=30 && pre<=200 && mon){ const calc=r3(mon/pre); if(lit==null || Math.abs(lit*pre-mon)>2) lit=calc; }
+  if(lit!=null && (lit<=0 || lit>90)) lit=null;
+  if(out.monto!=null && (out.monto<=0 || out.monto>20000)) delete out.monto;
   if(lit!=null) out.litros=lit;
   // localidad: la línea antes de "FECHA" (nombre de la estación en la línea anterior)
   const ls=t.split('\n').map(x=>x.trim()).filter(Boolean); const i=ls.findIndex(x=>/^F.?ECHA|FRCHA/i.test(x));
@@ -160,14 +162,16 @@ async function fotoElegida(file){
     leerCarga();
     try{
       const w=await H.ocrWorker(); const {data}=await w.recognize(jpg); const d=leerTicket(data.text||'');
-      const puestos=[];
-      if(d.fecha){ $('cg_fecha').value=d.fecha; puestos.push('fecha'); }
-      if(d.hora){ $('cg_hora').value=d.hora; puestos.push('hora'); }
-      if(d.litros!=null){ $('cg_litros').value=d.litros; puestos.push('litros'); }
-      if(d.monto!=null){ $('cg_monto').value=d.monto; puestos.push('monto'); }
-      if(d.fac){ $('cg_fac').value=d.fac; puestos.push('n° de ticket'); }
-      if(d.locTicket){ $('cg_loc').value=mejorLocalidad(d.locTicket); puestos.push('localidad'); }
-      $('cgOcr').textContent = puestos.length ? 'Leído del ticket: '+puestos.join(', ')+'. Revisalo y completá km y matrícula.' : 'No se pudieron leer datos del ticket: completalos a mano.';
+      // solo completa lo que está vacío; si ya hay un dato distinto, lo avisa pero no lo cambia
+      const puestos=[], distintos=[];
+      const poner=(k,v,et,fmt)=>{ if(v==null||v==='') return; const el=$('cg_'+k), act=el.value.trim();
+        if(!act){ el.value=v; puestos.push(et); }
+        else { const a=aNum(act), n=typeof v==='number'?v:null; const igual = n!=null&&a!=null ? Math.abs(a-n)<0.01 : H.norm(act)===H.norm(String(v)); if(!igual) distintos.push(et+' '+(fmt?fmt(v):v)); } };
+      poner('fecha',d.fecha,'fecha',H.fDMY); poner('hora',d.hora,'hora');
+      poner('litros',d.litros,'litros',v=>num(v)); poner('monto',d.monto,'monto',v=>'$'+num(v,2));
+      poner('fac',d.fac,'n° de ticket'); if(d.locTicket) poner('loc',mejorLocalidad(d.locTicket),'localidad');
+      $('cgOcr').textContent = (puestos.length ? 'Leído del ticket: '+puestos.join(', ')+'. Revisalo y completá km y matrícula.' : (distintos.length?'':'No se pudieron leer datos nuevos del ticket.'))
+        + (distintos.length ? ' Dejé tus datos; el ticket parece decir: '+distintos.join(', ')+' (verificá).' : '');
     }catch(e){ $('cgOcr').textContent='No se pudo leer el ticket: completá los datos a mano.'; }
     calcSaldoCarga();
     // guardar la foto en Drive
@@ -357,7 +361,8 @@ $('nfCerrar').addEventListener('click',()=>{
 });
 
 /* ---------------- importar desde Excel ---------------- */
-let xls=null;
+let xls=null, xModo='nueva';
+function buscarIgual(p,f){ return cargasDe(p.id).find(c=>(f.fac && String(c.fac)===String(f.fac)) || (c.fecha===f.fecha && normMat(c.mat)===normMat(f.mat) && H.norm(c.loc||'')===H.norm(f.loc||''))); }
 function filasHoja(ws){
   const a=XLSX.utils.sheet_to_json(ws,{header:1, raw:true, defval:''});
   const h=a.findIndex(r=>String(r[0]).trim().toUpperCase()==='FECHA'); if(h<0) return null;
@@ -392,7 +397,11 @@ function pintarXls(){
   const ini = f0.saldo!=null ? r3(f0.saldo+f0.litros) : LITROS_CHIP;
   $('xInfo').innerHTML=fs.length+' cargas del '+H.fDMY(fs[0].fecha)+' al '+H.fDMY(fs[fs.length-1].fecha)+'<br>Saldo inicial '+num(ini)+' L → final '+num(r3(ini-fs.reduce((s,c)=>s+c.litros,0)))+' L';
   const ab=periodoAbierto(), con=ab && cargasDe(ab.id).length;
-  $('xModo').textContent = con ? 'Ya tenés una rendición abierta con cargas: esta se va a importar como rendición cerrada.' : 'Se importa como tu rendición actual (abierta). Después podés marcarla como hecha.';
+  const coinc = con ? fs.filter(f=>buscarIgual(ab,f)).length : 0;
+  xModo = !con ? 'nueva' : coinc ? 'actualizar' : 'cerrada';
+  $('xModo').textContent = xModo==='nueva' ? 'Se importa como tu rendición actual (abierta). Después podés marcarla como hecha.'
+    : xModo==='actualizar' ? 'Coinciden '+coinc+' cargas con tu rendición actual: se corrigen sus números con los del Excel y se mantienen las fotos y contratos que ya subiste.'
+    : 'Ya tenés una rendición abierta con otras cargas: esta se va a importar como rendición cerrada.';
 }
 $('xHoja').addEventListener('change',pintarXls);
 $('xCancel').addEventListener('click',()=>$('dlgXls').close());
@@ -400,6 +409,14 @@ $('xImportar').addEventListener('click',()=>{
   const fs=xls[+$('xHoja').value].filas, f0=fs[0];
   const ini = f0.saldo!=null ? r3(f0.saldo+f0.litros) : LITROS_CHIP;
   const ab=periodoAbierto(), con=ab && cargasDe(ab.id).length;
+  if(xModo==='actualizar'){
+    let nu=0;
+    fs.forEach((f,i)=>{ const c=buscarIgual(ab,f);
+      if(c) Object.assign(c,{fecha:f.fecha, mat:f.mat, km:f.km, litros:f.litros, monto:f.monto, loc:f.loc, fac:f.fac, ord:i+1, t:Date.now()});
+      else { const id=H.uid()+i; N().car[id]={id, per:ab.id, ord:i+1, fecha:f.fecha, hora:'', mat:f.mat, km:f.km, litros:f.litros, monto:f.monto, loc:f.loc, fac:f.fac, foto:null, t:Date.now()}; nu++; } });
+    Object.assign(ab,{ini:fs[0].fecha, saldoIni:ini, t:Date.now()});
+    $('dlgXls').close(); verPeriodo=null; guardar(); H.toast('Rendición actualizada desde el Excel'+(nu?' · '+nu+' carga(s) nueva(s)':'')); return;
+  }
   let p;
   if(con){ p={id:H.uid(), ini:fs[0].fecha, saldoIni:ini, cerrado:true, fCierre:fs[fs.length-1].fecha, t:Date.now()}; }
   else if(ab){ p=ab; Object.assign(p,{ini:fs[0].fecha, saldoIni:ini, t:Date.now()}); }
