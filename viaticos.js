@@ -270,7 +270,15 @@ function cerrarSesion(){
 async function conToque(fn){ try{ await asegurarToken(); }catch(e){ toast('No se pudo renovar el permiso de Google'); throw e; } return fn(); }
 
 /* ---------------- lista del mes ---------------- */
+function pintarNube(){
+  const b=$('btnSync'), d=$('syncNube'); if(!b) return;
+  const on=conectado(), u=LS.get('hs_gd_ultima',0);
+  b.classList.toggle('gira', !!R.sync);
+  d.className='sdot '+(!on ? '' : R.err ? 'mal' : (R.necesitaToque||R.pend||!u) ? 'pend' : 'ok');
+  b.title = !on ? 'Iniciar sesión con Google' : R.sync ? 'Sincronizando…' : R.necesitaToque ? 'Tocá para renovar el permiso de Google' : R.err ? R.err : R.pend ? 'Cambios sin subir: tocá para sincronizar' : 'Sincronizado con Drive · tocá para sincronizar';
+}
 function pintarEstado(){
+  pintarNube();
   if(!conectado()) return;
   $('regCuenta').textContent = LS.get(K.email,'') || 'Cuenta de Google';
   const u=LS.get('hs_gd_ultima',0);
@@ -313,6 +321,7 @@ function problemas(v, todos){
 
 function pintar(){
   try{ document.dispatchEvent(new Event('hs-datos')); }catch(e){}
+  pintarNube();
   const on=conectado();
   $('regOff').classList.toggle('hide',on); $('regOn').classList.toggle('hide',!on);
   if(!on) return;
@@ -1129,6 +1138,11 @@ function desdeCalculadora(){
 /* ---------------- eventos ---------------- */
 $('regLogin').addEventListener('click',iniciarSesion);
 $('regLogout').addEventListener('click',cerrarSesion);
+$('btnSync').addEventListener('click',()=>{
+  if(!conectado()){ document.querySelector('[data-tab="reg"]').click(); iniciarSesion(); return; }
+  if(R.sync) return;
+  if(tokenOk()) sincronizar(true); else pedirToken('').then(()=>sincronizar(true)).catch(()=>toast('No se pudo renovar el permiso de Google'));
+});
 $('regSync').addEventListener('click',()=>{ if(tokenOk()) sincronizar(true); else pedirToken('').then(()=>sincronizar(true)).catch(()=>toast('No se pudo renovar el permiso de Google')); });
 $('regNombre').addEventListener('change',()=>{ R.datos.nombre=$('regNombre').value.trim(); R.datos.nombreT=Date.now(); cambio(); });
 $('mesPrev').addEventListener('click',()=>{ const [y,m]=R.mes.split('-').map(Number); const d=new Date(y,m-2,1); R.mes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); $('regPdfOut').innerHTML=''; pintar(); });

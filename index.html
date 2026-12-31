@@ -172,6 +172,11 @@
   .hdr{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .hicons{display:flex;gap:8px}
   .hico{width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(127,195,242,.7);background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .hsync{position:relative}
+  .hsync .sdot{position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:#8a96a3;border:2px solid #0f3d5e}
+  .hsync .sdot.ok{background:#4ccb7a}.hsync .sdot.pend{background:#f2b84b}.hsync .sdot.mal{background:#ef6b6b}
+  .hsync.gira svg{animation:gira 1s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
   .hico.on{background:#7fc3f2;color:#0f3d5e;border-color:#7fc3f2}
   .nfsaldo .k{font-size:13px;color:var(--muted);font-weight:600;margin-top:6px}
   .nfsaldo .v{font-size:40px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -185,6 +190,7 @@
 <header>
   <div class="hdr"><h1>🕒 Hora Salida</h1>
     <div class="hicons">
+      <button class="hico hsync" id="btnSync" type="button" aria-label="Sincronizar con Google" title="Sincronizar con Google"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2"/><path d="M3 12a9 9 0 0 1 15.5-6.2"/><path d="M18.5 2.5v3.7h-3.7"/><path d="M5.5 21.5v-3.7h3.7"/></svg><span class="sdot" id="syncNube"></span></button>
       <button class="hico" data-tab="reg" aria-label="Mis viáticos" title="Mis viáticos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></button>
       <button class="hico" data-tab="nafta" aria-label="Rendición de nafta" title="Rendición de nafta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M6 8h6"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></button>
     </div>
@@ -730,8 +736,8 @@ function locate(){
 }
 
 /* ---------- pestañas ---------- */
-document.querySelectorAll('nav button, .hico').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('nav button, .hico').forEach(x=>x.classList.toggle('on',x.dataset.tab===b.dataset.tab));
+document.querySelectorAll('nav button, .hico[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button, .hico[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===b.dataset.tab));
   ['calc','reg','nafta','locs','cfg'].forEach(t=>$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab));
   document.dispatchEvent(new CustomEvent('tab',{detail:b.dataset.tab}));
   window.scrollTo(0,0);
@@ -958,7 +964,7 @@ function ponerHoraActual(){ if(!P.marcaEnt){ P.marcaEnt=horaActual(); $('marcaEn
 ponerHoraActual();
 loadLocs().then(()=>{ if(LS.get('hs_autogps',true)) locate(); });
 </script>
-<script src="viaticos.js?v=33"></script>
+<script src="viaticos.js?v=34"></script>
 <script src="nafta.js?v=2"></script>
 </body>
 </html>
