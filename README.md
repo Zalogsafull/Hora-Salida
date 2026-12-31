@@ -45,3 +45,6 @@ App para calcular la marca de salida de los viáticos C100 / C200 y enviar el re
 - **Android (Chrome):** abrir la app → menú ⋮ → **Instalar app** (o "Agregar a pantalla principal").
 - **iPhone (Safari):** abrir la app → botón Compartir → **Agregar a inicio**.
 Queda con ícono propio, se abre a pantalla completa y funciona sin internet con la última copia de las localidades.
+
+## Rendición de nafta
+Ícono ⛽ arriba a la derecha (junto a 📋 Mis viáticos). Chip de 600 L: cada carga (foto del ticket leída con OCR + km + matrícula) descuenta litros; los contratos de la rentadora (PDF) se unen por matrícula y fechas. Genera el PDF "Control de rendimiento" + contrato + tickets, permite importar una rendición desde el Excel y cerrar la rendición para empezar otra. Se guarda en el mismo archivo de Drive que los viáticos (`nafta.js`, `lib/xlsx.full.min.js`).

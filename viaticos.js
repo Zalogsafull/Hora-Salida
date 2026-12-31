@@ -204,6 +204,11 @@ function fusionar(a,b){
   for(const [m,x] of Object.entries(b.marcasMes||{})) if(!out.marcasMes[m] || (x.t||0)>(out.marcasMes[m].t||0)) out.marcasMes[m]=x;
   const an=a.nombreT||0, bn=b.nombreT||0;
   out.nombre = bn>an ? b.nombre : a.nombre; out.nombreT=Math.max(an,bn);
+  // rendición de nafta: rendiciones, cargas y contratos (gana el cambio más nuevo de cada uno)
+  const na=a.nafta||{}, nb=b.nafta||{}, nd={...(na.del||{})};
+  for(const [k,t] of Object.entries(nb.del||{})) nd[k]=Math.max(nd[k]||0,t);
+  const mez=(x,y)=>{ const o={}; for(const id of new Set([...Object.keys(x||{}),...Object.keys(y||{})])){ const p=(x||{})[id], q=(y||{})[id]; const g=!p?q:!q?p:((q.t||0)>(p.t||0)?q:p); if(g && !(nd[id] && nd[id]>=(g.t||0))) o[id]=g; } return o; };
+  if(a.nafta||b.nafta) out.nafta={per:mez(na.per,nb.per), car:mez(na.car,nb.car), con:mez(na.con,nb.con), del:nd};
   return out;
 }
 async function sincronizar(manual){
@@ -307,6 +312,7 @@ function problemas(v, todos){
 }
 
 function pintar(){
+  try{ document.dispatchEvent(new Event('hs-datos')); }catch(e){}
   const on=conectado();
   $('regOff').classList.toggle('hide',on); $('regOn').classList.toggle('hide',!on);
   if(!on) return;
@@ -1110,7 +1116,7 @@ $('pdfCerrar').addEventListener('click',()=>$('dlgPdf').close());
 /* ---------------- desde la calculadora ---------------- */
 function desdeCalculadora(){
   const r=compute();
-  document.querySelector('nav button[data-tab="reg"]').click();
+  document.querySelector('[data-tab="reg"]').click();
   if(!conectado()){ toast('Iniciá sesión con Google para guardar tus viáticos'); return; }
   // tipo y días de la calculadora; la marca de salida se completa después (a mano o con el PDF de la intranet)
   const v={id:uid(), tipo:clase, localidad: r.le?corto(r.le.localidad):'', loco:0, aloj:0, tLoco:false, tAloj:false, adj:[],
@@ -1138,6 +1144,9 @@ pintar();
 if(enWeb()) setTimeout(()=>cargarGIS().catch(()=>{}), 800);
 // para pruebas
 window.__viaticos={R, generarPDF, bloque, nuevoPDF, fusionar};
+// lo que comparten los otros módulos (rendición de nafta)
+window.HS={R, conectado, iniciarSesion, cambio, subir, bajar, blobPut, borrarDrive, asegurarToken, uid, aJpeg, pdfjs, pdflib, ocrWorker, verPDF,
+  isoHoy, fDMY, fDM, corto, esc, norm, toast, cargarScript};
 }catch(e){
   const m=document.getElementById('regLoginErr'); if(m) m.textContent='La app no terminó de actualizarse. Cerrala y abrila de nuevo (o recargá la página). ['+(e&&e.message||e)+']';
   console.error(e);

@@ -169,16 +169,29 @@
   .sugwrap input.vacio{color:transparent}
   .sug{position:absolute;inset:1.5px;display:flex;align-items:center;padding:0 12px;border-radius:9px;background:var(--field);color:var(--muted);opacity:.75;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
   .sug small{margin-left:6px;font-size:11.5px}
+  .hdr{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .hicons{display:flex;gap:8px}
+  .hico{width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(127,195,242,.7);background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .hico.on{background:#7fc3f2;color:#0f3d5e;border-color:#7fc3f2}
+  .nfsaldo .k{font-size:13px;color:var(--muted);font-weight:600;margin-top:6px}
+  .nfsaldo .v{font-size:40px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1}
+  .nfsaldo .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}
+  .nfsaldo .bar i{display:block;height:100%;background:var(--ok);border-radius:6px}
+  .nfsaldo .bar i.bajo{background:var(--bad)}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14202b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw}
 </style>
 </head>
 <body>
 <header>
-  <h1>🕒 Hora Salida</h1>
+  <div class="hdr"><h1>🕒 Hora Salida</h1>
+    <div class="hicons">
+      <button class="hico" data-tab="reg" aria-label="Mis viáticos" title="Mis viáticos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></button>
+      <button class="hico" data-tab="nafta" aria-label="Rendición de nafta" title="Rendición de nafta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M6 8h6"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></button>
+    </div>
+  </div>
   <div class="chip"><span class="dot" id="syncDot"></span><span id="syncTxt">Cargando localidades…</span></div>
   <nav>
     <button data-tab="calc" class="on">Calcular</button>
-    <button data-tab="reg">Viáticos</button>
     <button data-tab="locs">Localidades</button>
     <button data-tab="cfg">Ajustes</button>
   </nav>
@@ -275,6 +288,41 @@
       <div id="regPdfOut"></div>
     </div>
     <p class="note" style="text-align:center"><button class="lnk" id="regLogout" type="button" style="width:auto">Cerrar sesión de Google en esta app</button></p>
+  </div>
+</section>
+
+<!-- ============ RENDICIÓN DE NAFTA ============ -->
+<section id="tab-nafta" class="hide">
+  <div id="nfOff" class="card">
+    <h2>Rendición de nafta</h2>
+    <p class="note" style="font-size:14px">Registrá cada carga del chip (foto del ticket, km y matrícula), subí el contrato de la rentadora y generá el PDF de la rendición.</p>
+    <p class="note">Se guarda en tu Google Drive, igual que Mis viáticos.</p>
+    <button class="btn pri" id="nfLogin" type="button">Iniciar sesión con Google</button>
+  </div>
+  <div id="nfOn" class="hide">
+    <div class="card nfsaldo">
+      <div class="mesbar"><b id="nfTitulo" style="text-transform:none">Rendición actual</b><button class="gps" id="nfVolver" type="button">‹ Volver a la actual</button></div>
+      <div class="k">Quedan</div>
+      <div class="v" id="nfSaldo">600 L</div>
+      <div class="bar"><i id="nfBar"></i></div>
+      <div class="note" id="nfPer"></div>
+      <div class="revbox hide" id="nfAviso" style="margin:10px 0 0">El chip está por quedar vacío: generá el PDF y hacé la rendición.</div>
+    </div>
+    <button class="btn pri" id="nfNueva" type="button" style="margin-bottom:12px">⛽ Nueva carga</button>
+    <div class="card"><h2>Cargas</h2><div id="nfLista"></div><p class="note" style="margin:6px 2px 0">Tocá una carga para completarla o corregirla.</p></div>
+    <div class="card"><h2>Contratos</h2><div id="nfContratos"></div>
+      <div id="nfConBox"><label class="drop" style="margin-top:8px"><span>＋ Subir contrato (PDF)</span><small>La app lee la matrícula y las fechas</small><input id="nfConIn" type="file" accept="application/pdf" hidden></label></div>
+    </div>
+    <div class="card">
+      <div class="btns">
+        <div class="f" style="margin:0"><label for="nfChofer">Chofer (sale en el PDF)</label><input id="nfChofer" maxlength="60" placeholder="Nombre y apellido"></div>
+        <button class="btn pri" id="nfPdf" type="button">Generar PDF de rendición</button>
+        <div id="nfPdfOut"></div>
+        <button class="btn ghost" id="nfCerrar" type="button">✓ Marcar rendición hecha y empezar otra</button>
+        <label class="btn ghost">Importar desde Excel<input id="nfXls" type="file" accept=".xls,.xlsx" hidden></label>
+      </div>
+    </div>
+    <div class="card"><h2>Rendiciones anteriores</h2><div id="nfPasadas"></div></div>
   </div>
 </section>
 
@@ -430,6 +478,67 @@
     <div id="guiaPuntos" class="guia-puntos"></div>
     <div class="guia-nav"><button class="btn ghost" type="button" id="guiaAtras">Atrás</button><button class="btn pri" type="button" id="guiaSig">Siguiente</button></div>
   </div>
+</dialog>
+
+<dialog id="dlgCarga" class="full">
+  <form id="cgForm">
+    <div class="dlghead"><h3 id="cgTitulo">Nueva carga</h3><button type="button" class="cerrar" id="cgCerrar" aria-label="Cerrar sin guardar">×</button></div>
+    <div id="cgDrop" class="g2" style="margin-bottom:6px">
+      <label class="drop"><span>📷 Sacar foto</span><small>del ticket</small><input id="cgFotoCam" type="file" accept="image/*" capture="environment" hidden></label>
+      <label class="drop"><span>🖼 Elegir</span><small>foto o archivo</small><input id="cgFotoArch" type="file" accept="image/*" hidden></label>
+    </div>
+    <div id="cgFoto" class="adjlist hide" style="margin-bottom:6px"></div>
+    <div class="hint" id="cgOcr"></div>
+    <div class="g2 f">
+      <div><label for="cg_fecha">Fecha</label><input id="cg_fecha" type="date" required></div>
+      <div><label for="cg_hora">Hora</label><input id="cg_hora" type="time"></div>
+    </div>
+    <div class="f"><label for="cg_mat">Matrícula</label><input id="cg_mat" autocapitalize="characters" maxlength="12" placeholder="ABD-7115"><div id="cgMats" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div></div>
+    <div class="g2 f">
+      <div><label for="cg_km">Kilometraje</label><input id="cg_km" inputmode="numeric" placeholder="170009"></div>
+      <div><label for="cg_litros">Litros</label><input id="cg_litros" inputmode="decimal" placeholder="45,590"></div>
+    </div>
+    <div class="g2 f">
+      <div><label for="cg_monto">Monto $U</label><input id="cg_monto" inputmode="decimal" placeholder="3966,80"></div>
+      <div><label for="cg_fac">N° factura / ticket</label><input id="cg_fac" inputmode="numeric"></div>
+    </div>
+    <div class="f"><label for="cg_loc">Localidad</label><input id="cg_loc" maxlength="40"></div>
+    <div class="note" id="cgSaldo" style="margin-bottom:8px"></div>
+    <div class="hint bad" id="cgErr"></div>
+    <div class="btns">
+      <button class="btn pri" type="submit">Guardar</button>
+      <button class="btn ghost" id="cgDel" type="button">Eliminar carga</button>
+      <button class="btn ghost" id="cgCancel" type="button">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dlgCon">
+  <form method="dialog" onsubmit="return false">
+    <h3>Contrato</h3>
+    <div class="f"><label for="ctMat">Matrícula</label><input id="ctMat" autocapitalize="characters"></div>
+    <div class="g2 f"><div><label for="ctDesde">Salida</label><input id="ctDesde" type="date"></div><div><label for="ctHasta">Devolución</label><input id="ctHasta" type="date"></div></div>
+    <div class="f"><label for="ctNro">N° de contrato</label><input id="ctNro" inputmode="numeric"></div>
+    <div class="note" id="ctArch" style="margin-bottom:8px"></div>
+    <div class="hint bad" id="ctErr"></div>
+    <div class="btns">
+      <button class="btn pri" id="ctGuardar" type="button">Guardar</button>
+      <button class="btn ghost" id="ctVer" type="button">Ver contrato</button>
+      <button class="btn ghost" id="ctDel" type="button">Eliminar contrato</button>
+      <button class="btn ghost" id="ctCancel" type="button">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dlgXls">
+  <form method="dialog" onsubmit="return false">
+    <h3>Importar desde Excel</h3>
+    <div class="f"><label for="xHoja">Hoja</label><select id="xHoja"></select></div>
+    <p class="note" id="xInfo"></p>
+    <p class="note" id="xModo"></p>
+    <div class="btns">
+      <button class="btn pri" id="xImportar" type="button">Importar</button>
+      <button class="btn ghost" id="xCancel" type="button">Cancelar</button>
+    </div>
+  </form>
 </dialog>
 
 <script>
@@ -621,9 +730,9 @@ function locate(){
 }
 
 /* ---------- pestañas ---------- */
-document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
-  ['calc','reg','locs','cfg'].forEach(t=>$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab));
+document.querySelectorAll('nav button, .hico').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button, .hico').forEach(x=>x.classList.toggle('on',x.dataset.tab===b.dataset.tab));
+  ['calc','reg','nafta','locs','cfg'].forEach(t=>$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab));
   document.dispatchEvent(new CustomEvent('tab',{detail:b.dataset.tab}));
   window.scrollTo(0,0);
 }));
@@ -792,7 +901,7 @@ loadCfg(); renderLocs();
 /* ---------- instructivo (se muestra la primera vez; después desde Ajustes) ---------- */
 const GUIA=[
  {i:'🕒', t:'Hora Salida', h:`<p>Calcula a qué hora podés hacer la marca de salida en tus viáticos y, si querés, lleva el registro del mes y arma el PDF para tu jefe.</p>
-   <ul><li><b>Calcular</b>: la cuenta del día.</li><li><b>Viáticos</b>: tu registro mensual (opcional, con Google).</li><li><b>Localidades</b>: horas de viaje de cada lugar.</li><li><b>Ajustes</b>: horas a cumplir y este instructivo.</li></ul>`},
+   <ul><li><b>Calcular</b>: la cuenta del día.</li><li>Arriba a la derecha: <b>📋 Mis viáticos</b> (registro mensual) y <b>⛽ Rendición de nafta</b>, con tu cuenta de Google.</li><li><b>Localidades</b>: horas de viaje de cada lugar.</li><li><b>Ajustes</b>: horas a cumplir y este instructivo.</li></ul>`},
  {i:'🧮', t:'Calcular', h:`<ul><li>Elegí <b>C100</b> o <b>C200</b> y la cantidad de <b>días</b> con − / ＋. C100: 7:15 · C200 de 1 día: 12:00 · C200 de 2 o más días: 10:00 el día de la vuelta.</li>
    <li>Elegí departamento y ciudad de la <b>entrada</b> y cargá tu <b>marca de entrada</b>. Si estás cerca de una localidad de la lista, se elige sola por ubicación.</li>
    <li>Elegí la ciudad de <b>salida</b>: abajo aparece desde qué hora podés hacer la marca de salida.</li></ul>
@@ -814,6 +923,10 @@ const GUIA=[
    <li>Compara tus marcas con las de la intranet y avisa si difieren más de 10 minutos.</li>
    <li><b>Generar PDF del mes</b>: planilla, marcas de cada viático (filtradas por sus fechas) y comprobantes. Con C100 y C200 salen dos: <b>solo C100</b> y <b>C100 + C200</b>.</li>
    <li><b>Ver</b>, <b>Descargar</b> o <b>Compartir</b>.</li></ul>`},
+ {i:'⛽', t:'Rendición de nafta', h:`<ul><li>Ícono ⛽ arriba a la derecha. El chip arranca con <b>600 L</b> y cada carga descuenta los litros.</li>
+   <li><b>Nueva carga</b>: sacá la foto del ticket; la app lee fecha, litros, monto y n° de ticket. Vos ponés km y matrícula.</li>
+   <li>En la oficina subí el <b>PDF del contrato</b>: se une solo con las cargas de esa matrícula y esas fechas.</li>
+   <li><b>Generar PDF de rendición</b>: Control de rendimiento + contrato + tickets. Después <b>Marcar rendición hecha</b> y empieza otra con 600 L.</li></ul>`},
  {i:'📍', t:'Localidades e instalación', h:`<ul><li>La lista de localidades es compartida (planilla de Google): lo que cambies lo ven todos.</li>
    <li>Para tenerla como app: en Chrome, menú ⋮ → <b>Instalar app</b>; en iPhone, Compartir → <b>Agregar a inicio</b>.</li></ul>
    <div class="tip">Podés volver a ver este instructivo en <b>Ajustes → Ver instructivo</b>.</div>`}
@@ -845,6 +958,7 @@ function ponerHoraActual(){ if(!P.marcaEnt){ P.marcaEnt=horaActual(); $('marcaEn
 ponerHoraActual();
 loadLocs().then(()=>{ if(LS.get('hs_autogps',true)) locate(); });
 </script>
-<script src="viaticos.js?v=32"></script>
+<script src="viaticos.js?v=33"></script>
+<script src="nafta.js?v=1"></script>
 </body>
 </html>
