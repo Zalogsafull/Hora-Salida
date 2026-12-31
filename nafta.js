@@ -58,6 +58,7 @@ function pintar(){
   $('nfAviso').classList.toggle('hide', !(!verPeriodo && filas.length && saldo<AVISO_LITROS));
   $('nfNueva').classList.toggle('hide', !!verPeriodo);
   $('nfCerrar').classList.toggle('hide', !!verPeriodo || !filas.length);
+  $('nfBorrarPer').classList.toggle('hide', !verPeriodo);
   // cargas
   $('nfLista').innerHTML = filas.length ? filas.slice().reverse().map(c=>{
     const k=contratoDe(c), falta=[]; if(!c.foto) falta.push('ticket'); if(!k) falta.push('contrato'); if(!c.km) falta.push('km'); if(!c.mat) falta.push('matrícula');
@@ -433,6 +434,42 @@ $('nfNueva').addEventListener('click',()=>abrirCarga(null));
 $('nfLista').addEventListener('click',e=>{ const it=e.target.closest('.nfit'); if(it) abrirCarga(N().car[it.dataset.id]); });
 $('nfContratos').addEventListener('click',e=>{ const it=e.target.closest('.nfcon'); if(it) abrirContrato(N().con[it.dataset.id]); });
 $('nfPasadas').addEventListener('click',e=>{ const it=e.target.closest('.nfpas'); if(it){ verPeriodo=it.dataset.id; $('nfPdfOut').innerHTML=''; pintar(); window.scrollTo(0,0); } });
+/* eliminar una rendición cerrada: clic derecho / mantener apretado en la lista, o botón al mirarla */
+function borrarPeriodo(id){
+  const p=N().per[id]; if(!p) return;
+  for(const c of cargasDe(id)){ if(c.foto) H.borrarDrive(c.foto.drive); delete N().car[c.id]; N().del[c.id]=Date.now(); }
+  delete N().per[id]; N().del[id]=Date.now();
+  if(verPeriodo===id){ verPeriodo=null; $('nfPdfOut').innerHTML=''; }
+  guardar(); H.toast('Rendición eliminada');
+}
+const menu=document.createElement('div'); menu.id='nfMenu'; menu.className='ctxmenu hide'; document.body.appendChild(menu);
+function cerrarMenu(){ menu.classList.add('hide'); }
+function abrirMenu(id,x,y){
+  const p=N().per[id]; if(!p) return;
+  menu.innerHTML='<div class="cm-t">'+H.esc(H.fDMY(p.ini))+' al '+H.esc(H.fDMY(p.fCierre||''))+'</div><button type="button" data-a="ver">Ver rendición</button><button type="button" class="bad" data-a="del">Eliminar rendición</button>';
+  menu.dataset.id=id; menu.dataset.c=''; menuY=scrollY;
+  menu.classList.remove('hide');
+  const w=menu.offsetWidth, h=menu.offsetHeight;
+  menu.style.left=Math.max(8,Math.min(x, innerWidth-w-8))+'px'; menu.style.top=Math.max(8,Math.min(y, innerHeight-h-8))+'px';
+}
+menu.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const id=menu.dataset.id;
+  if(b.dataset.a==='ver'){ cerrarMenu(); verPeriodo=id; $('nfPdfOut').innerHTML=''; pintar(); window.scrollTo(0,0); return; }
+  if(menu.dataset.c!=='1'){ menu.dataset.c='1'; b.textContent='Tocá de nuevo para eliminar'; return; }
+  cerrarMenu(); borrarPeriodo(id);
+});
+document.addEventListener('pointerdown',e=>{ if(!menu.contains(e.target)) cerrarMenu(); },true);
+let menuY=0; addEventListener('scroll',()=>{ if(Math.abs(scrollY-menuY)>40) cerrarMenu(); },{passive:true});
+$('nfPasadas').addEventListener('contextmenu',e=>{ const it=e.target.closest('.nfpas'); if(!it) return; e.preventDefault(); abrirMenu(it.dataset.id,e.clientX,e.clientY); });
+let lp=null, lpHecho=false;
+$('nfPasadas').addEventListener('pointerdown',e=>{ const it=e.target.closest('.nfpas'); if(!it||e.pointerType==='mouse') return; lpHecho=false;
+  const x=e.clientX,y=e.clientY; lp=setTimeout(()=>{ lpHecho=true; abrirMenu(it.dataset.id,x,y); },550); });
+['pointerup','pointercancel','pointermove'].forEach(t=>$('nfPasadas').addEventListener(t,e=>{ if(t==='pointermove' && lp && Math.abs(e.movementX)+Math.abs(e.movementY)<4) return; clearTimeout(lp); lp=null; }));
+$('nfPasadas').addEventListener('click',e=>{ if(lpHecho){ e.stopImmediatePropagation(); e.preventDefault(); lpHecho=false; } },true);
+$('nfBorrarPer').addEventListener('click',()=>{
+  const b=$('nfBorrarPer'); if(b.dataset.c!=='1'){ b.dataset.c='1'; b.textContent='Tocá de nuevo para eliminar esta rendición'; setTimeout(()=>{ b.dataset.c=''; b.textContent='Eliminar esta rendición'; },4000); return; }
+  b.dataset.c=''; b.textContent='Eliminar esta rendición'; borrarPeriodo(verPeriodo);
+});
 $('nfVolver').addEventListener('click',()=>{ verPeriodo=null; $('nfPdfOut').innerHTML=''; pintar(); });
 document.addEventListener('tab',e=>{ if(e.detail==='nafta') pintar(); });
 document.addEventListener('hs-datos',()=>{ if(!$('tab-nafta').classList.contains('hide')) pintar(); });

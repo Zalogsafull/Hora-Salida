@@ -172,6 +172,13 @@
   .hdr{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .hicons{display:flex;gap:8px}
   .hico{width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(127,195,242,.7);background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .ctxmenu{position:fixed;z-index:50;min-width:200px;background:var(--card,#1b222c);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.45);padding:6px;display:flex;flex-direction:column}
+  .ctxmenu.hide{display:none}
+  .ctxmenu .cm-t{font-size:12px;color:var(--muted);padding:6px 10px 4px}
+  .ctxmenu button{background:none;border:0;color:inherit;text-align:left;padding:10px;border-radius:8px;font:inherit;font-size:15px;cursor:pointer}
+  .ctxmenu button:hover{background:rgba(127,195,242,.12)}
+  .ctxmenu button.bad{color:var(--bad)}
+  #nfPasadas .nfpas{-webkit-touch-callout:none;user-select:none}
   .hsync{position:relative}
   .hsync .sdot{position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:#8a96a3;border:2px solid #0f3d5e}
   .hsync .sdot.ok{background:#4ccb7a}.hsync .sdot.pend{background:#f2b84b}.hsync .sdot.mal{background:#ef6b6b}
@@ -325,10 +332,11 @@
         <button class="btn pri" id="nfPdf" type="button">Generar PDF de rendición</button>
         <div id="nfPdfOut"></div>
         <button class="btn ghost" id="nfCerrar" type="button">✓ Marcar rendición hecha y empezar otra</button>
+        <button class="btn ghost hide" id="nfBorrarPer" type="button" style="color:var(--bad)">Eliminar esta rendición</button>
         <label class="btn ghost">Importar desde Excel<input id="nfXls" type="file" accept=".xls,.xlsx" hidden></label>
       </div>
     </div>
-    <div class="card"><h2>Rendiciones anteriores</h2><div id="nfPasadas"></div></div>
+    <div class="card"><h2>Rendiciones anteriores</h2><div id="nfPasadas"></div><p class="note" style="margin:6px 2px 0">Para eliminar una: clic derecho, o mantenela apretada en el celular.</p></div>
   </div>
 </section>
 
@@ -965,6 +973,6 @@ ponerHoraActual();
 loadLocs().then(()=>{ if(LS.get('hs_autogps',true)) locate(); });
 </script>
 <script src="viaticos.js?v=34"></script>
-<script src="nafta.js?v=2"></script>
+<script src="nafta.js?v=3"></script>
 </body>
 </html>
